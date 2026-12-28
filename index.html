@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keepsake Photo Booth</title>
+<meta name="claude:search" content="An online photo booth. Step through a lace curtain into a wooden booth, take two or four pictures, pick a backdrop and an instant-film look, and download them tucked into a folded note card. A polaroid style photobooth.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Pinyon+Script&family=Yellowtail&display=swap" rel="stylesheet">
+<style>
+:root{--wall:#f3eee5;--walnut:#7b4d2e;--dark:#2b1a11;--lace:#f4f0e7;--card:#fbfaf7;--stool:#a8231c;--ink:#2a201a}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--wall);color:var(--ink);font:18px/1.45 "Cormorant Garamond",Georgia,serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px 14px 32px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--stool);outline-offset:3px}
+h1{font:400 clamp(38px,9vw,58px)/1.1 "Pinyon Script",cursive;text-align:center}
+.pill{border:1px solid var(--ink);background:var(--card);border-radius:99px;padding:8px 20px;min-height:44px}
+.pill.main{background:var(--stool);border-color:var(--stool);color:#fff;font-weight:600}
+.pill:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.wood{background:repeating-linear-gradient(91deg,#0000 0 7px,#0000001a 7px 9px,#0000 9px 23px,#ffffff0d 23px 26px),var(--walnut);border:6px solid #d9d6cf;border-radius:4px;box-shadow:0 30px 40px -20px #0008}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#outside{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;width:100%}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.scene{position:relative;width:min(560px,100%,max(240px,calc((100vh - 176px) * .8127)));aspect-ratio:907/1116;container-type:inline-size}
+.zoom{position:absolute;inset:0;transform-origin:43% 58%;transition:transform 1.1s cubic-bezier(.6,0,.4,1) .5s,opacity .5s ease 1.1s}
+.zoom img{position:absolute;inset:0;width:100%;height:100%;display:block}
+#shut{transition:opacity .6s}
+.open #shut{opacity:0}
+.open .zoom{transform:scale(2.6);opacity:0}
+.door{position:absolute;left:26.3%;top:23.9%;width:33.8%;height:70.7%;background:none;border:0;padding:0;container-type:size}
+.words{position:absolute;left:4%;right:0;top:1%;height:61%;display:flex;align-items:center;justify-content:center;font-family:"Yellowtail",cursive;color:#f4ecdc;white-space:nowrap;text-shadow:0 2px 6px #000c;transform:rotate(-2deg);transition:opacity .3s,transform .2s}
+.words{font-size:13cqw;left:0;right:0}
+.door:hover .words,.door:focus-visible .words{transform:rotate(-2deg) scale(1.08)}
+.open .words{opacity:0}
+</style>
+<section id="outside">
+  <h1 class="sr">Keepsake Photo Booth</h1>
+  <div class="scene" id="scene">
+    <div class="zoom">
+      <img src="cut-open.webp" alt="">
+      <img src="cut-closed.webp" id="shut" alt="A walnut and chrome photo booth with a black curtain and a red script sign">
+      <button class="door" id="door" aria-label="Step inside the booth"><span class="words">step inside</span></button>
+    </div>
+  </div>
+</section>
+
+<style>
+#inside{width:min(460px,100%);background:#170d08;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;gap:12px;align-items:center;color:var(--lace);padding-bottom:16px;box-shadow:0 30px 40px -22px #0009}
+.cab{position:relative;width:min(100%,max(260px,calc((100vh - 250px) * .661)));aspect-ratio:780/1180}
+.cab>img{width:100%;height:100%;display:block}
+.screen{position:absolute;left:22.33%;top:27.44%;width:55.34%;height:48.77%;background:#111;overflow:hidden}
+.screen canvas{width:100%;height:100%;display:block}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;color:#fff;text-shadow:0 2px 12px #000a;pointer-events:none}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .8s ease-out}
+#flash.on{opacity:1;transition:none}
+#thumbs{display:flex;gap:6px}
+#thumbs span{width:42px;height:56px;border:1px solid #fff8;display:grid;place-items:center}
+#thumbs canvas{width:100%;height:100%}
+#status{text-align:center;min-height:1.4em}
+#inside .pill{color:var(--ink)}
+#inside .pill.main{color:#fff}
+.seg{display:inline-flex;gap:6px}
+[aria-pressed=true]{box-shadow:0 0 0 3px var(--stool),0 0 0 5px var(--card)}
+.swatch{width:46px;height:46px;border-radius:50%;border:2px solid var(--card);padding:0;overflow:hidden}
+.swatch canvas{width:100%;height:100%;display:block}
+.group{display:flex;flex-direction:column;gap:6px;align-items:center}
+</style>
+<section id="inside" hidden>
+  <div class="cab"><img src="booth-inside.jpg" alt=""><i class="rec" aria-hidden="true"></i><div class="screen"><canvas id="live" width="480" height="640" aria-label="Your camera"></canvas><div id="count" aria-live="assertive"></div><div id="flash" aria-hidden="true"></div></div></div>
+  <div id="thumbs"></div>
+  <p id="status" role="status"></p>
+  <div class="row">
+    <button class="pill main" id="shoot" disabled>Take pictures</button>
+  </div>
+  <div class="group"><span>Backdrop</span><div class="row bgs"></div></div>
+  <div class="group"><span>Film</span><div class="row looks"></div></div>
+  <div class="row">
+    <button class="pill" id="camBtn" hidden>Turn on camera</button>
+  </div>
+</section>
+
+<style>
+@keyframes develop{0%{filter:brightness(1.9) contrast(.25) sepia(.7) blur(3px)}45%{filter:brightness(1.35) contrast(.65) sepia(.45) blur(1px)}100%{filter:none}}
+#out.develop{animation:develop 3.2s ease-out}
+#result{width:min(900px,100%);display:flex;flex-direction:column;gap:14px;align-items:center}
+#out{width:100%;height:auto;border-radius:6px;box-shadow:0 24px 36px -18px #0009}
+#result input[type=text]{background:var(--card);border:1px solid var(--ink);border-radius:6px;padding:7px 10px;width:100%}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;width:min(560px,100%)}
+</style>
+<section id="result" hidden>
+  <img id="out" alt="Here's to you: your two photos tucked into a folded card">
+  <div class="ticket">
+    <div class="actions"><button class="pill main" id="dl">Download card</button><button class="pill" id="dlp">Download photo</button><button class="pill" id="again">Retake</button></div>
+    <p id="saved" role="status"></p>
+    <div class="group"><span>Backdrop</span><div class="row bgs"></div></div>
+    <div class="group"><span>Film</span><div class="row looks"></div></div>
+  </div>
+</section>
+
+<script src="selfie_segmentation.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const W=1080,H=1440;
+let bg='leopard',look='instant',total=2,shots=[],stream=null,busy=false,seg=null,segOK=false,lastMask=null;
+
+/* ---------- backdrops ---------- */
+function rand(s){return()=>(s=(s*16807)%2147483647)/2147483647}
+const BG={
+ none:{name:'No backdrop'},
+ white:{name:'White studio',draw(x,w,h){x.fillStyle='#dcdad9';x.fillRect(0,0,w,h)}},
+ leopard:{name:'Leopard',draw(x,w,h){x.fillStyle='#8a5a2a';x.fillRect(0,0,w,h);if(!leo.naturalWidth)return;
+  const k=Math.max(w/leo.naturalWidth,h/leo.naturalHeight)*1.08;x.drawImage(leo,(w-leo.naturalWidth*k)/2,(h-leo.naturalHeight*k)/2,leo.naturalWidth*k,leo.naturalHeight*k);
+  const r=rand(5);x.lineWidth=Math.max(1,w/600);for(let i=0;i<w*h/90;i++){const X=r()*w,Y=r()*h;x.strokeStyle=r()<.5?'#ffe4b02e':'#1a0a0038';x.beginPath();x.moveTo(X,Y);x.lineTo(X+(r()-.5)*w*.006,Y+w*.012);x.stroke()}
+  const g=x.createLinearGradient(0,0,w,0);[0,.18,.36,.55,.74,.9,1].forEach((p,i)=>g.addColorStop(p,i%2?'#ffffff14':'#00000030'));x.fillStyle=g;x.fillRect(0,0,w,h)}},
+ zebra:{name:'Zebra',draw(x,w,h){x.fillStyle='#e8e4da';x.fillRect(0,0,w,h);if(!zeb.naturalWidth)return;
+  const k=Math.max(w/zeb.naturalWidth,h/zeb.naturalHeight);x.drawImage(zeb,(w-zeb.naturalWidth*k)/2,(h-zeb.naturalHeight*k)/2,zeb.naturalWidth*k,zeb.naturalHeight*k)}},
+ pink:{name:'Pink curtain',draw(x,w,h){folds(x,w,h,'#eaa9b6','#c77789','#f8cbd3')}},
+ green:{name:'Green wall',draw(x,w,h){const g=x.createRadialGradient(w/2,h*.4,0,w/2,h*.4,h*.75);g.addColorStop(0,'#81968a');g.addColorStop(1,'#3f5349');x.fillStyle=g;x.fillRect(0,0,w,h);}},
+ dots:{name:'Dots',draw(x,w,h){x.fillStyle='#f6f0e6';x.fillRect(0,0,w,h);x.fillStyle='#53352a';const s=w/7;for(let j=0;j<h/s+1;j++)for(let i=0;i<9;i++){x.beginPath();x.arc(i*s-(j%2)*s/2,j*s,s*.14,0,7);x.fill()}}},
+ brown:{name:'Brown velvet',draw(x,w,h){folds(x,w,h,'#4a271c','#27130e','#6b3b2a')}}
+};
+function folds(x,w,h,base,lo,hi){const g=x.createLinearGradient(0,0,w,0);for(let i=0;i<=14;i++)g.addColorStop(i/14,i%2?lo:i%4?base:hi);x.fillStyle=g;x.fillRect(0,0,w,h)}
+const bgCache={};
+const leo=new Image();leo.onload=()=>{Object.keys(bgCache).forEach(k=>delete bgCache[k]);choices()};leo.src='leopard.jpg';
+const zeb=new Image();zeb.onload=leo.onload;zeb.src='zebra.jpg';
+function backdrop(k,w,h){const id=k+w;if(!bgCache[id]){const c=mk(w,h);BG[k].draw(c.getContext('2d'),w,h);bgCache[id]=c}return bgCache[id]}
+
+/* person in front of the chosen backdrop, with the shadow a booth flash throws */
+const tmp=mk(W,H),small=mk(360,480),sil=mk(45,60),mid=mk(120,160);
+function compose(x,w,h,photo,mask){
+ if(bg==='none'||!mask){x.drawImage(photo,0,0,w,h);return}
+ if(tmp.width!==w||tmp.height!==h){tmp.width=w;tmp.height=h}
+ const t=tmp.getContext('2d'),m=small.getContext('2d'),q=sil.getContext('2d');
+ m.clearRect(0,0,360,480);m.drawImage(mask,0,0,360,480);
+ q.globalCompositeOperation='source-over';const md=mid.getContext('2d');md.imageSmoothingQuality=q.imageSmoothingQuality='high';md.clearRect(0,0,120,160);md.drawImage(small,0,0,120,160);q.clearRect(0,0,45,60);q.drawImage(mid,0,0,45,60);q.globalCompositeOperation='source-in';q.fillStyle='#000';q.fillRect(0,0,45,60);
+ t.globalCompositeOperation='source-over';t.clearRect(0,0,w,h);t.drawImage(photo,0,0,w,h);
+ t.globalCompositeOperation='destination-in';t.drawImage(small,0,0,w,h);
+ x.drawImage(backdrop(bg,w,h),0,0);
+ x.fillStyle='rgba(12,8,6,.16)';x.fillRect(0,0,w,h);
+ x.imageSmoothingQuality='high';x.globalAlpha=.34;x.drawImage(sil,w*.045,h*.018,w,h);x.globalAlpha=1;
+ const f=x.createRadialGradient(w/2,h*.42,w*.2,w/2,h*.45,h*.75);f.addColorStop(0,'#0000');f.addColorStop(.55,'#0000');f.addColorStop(1,'#0006');x.fillStyle=f;x.fillRect(0,0,w,h);
+ x.drawImage(tmp,0,0);
+}
+
+/* ---------- instant film ---------- */
+const LOOKS={
+ instant:{name:'Polaroid',sat:.56,lo:[13,13,15],hi:[251,251,250],flash:.42,wb:[.95,1,1.07],con:1.09,lift:.57,toe:.15},
+ bw:{name:'Black and white',sat:0,lo:[26,23,21],hi:[253,247,234],flash:.46,wb:[1,1,1],con:1.14,lift:.575,toe:.2}
+};
+/* 2000s digital camera: tone and texture only, nothing is moved or reshaped */
+const soft=mk(8,8),bloom=mk(45,60),blur=mk(8,8);
+function film(c,full){
+ const x=c.getContext('2d',{willReadFrequently:true}),w=c.width,h=c.height,L=LOOKS[look];
+ x.imageSmoothingQuality='high';
+ /* slight hand shake */
+ 
+ /* shiny, blown-out highlights and direct flash */
+ bloom.getContext('2d').drawImage(c,0,0,45,60);x.globalCompositeOperation='screen';x.globalAlpha=0;x.drawImage(bloom,0,0,w,h);x.globalAlpha=1;
+ let g;
+ x.globalCompositeOperation='source-over';
+ soft.width=w>>1;soft.height=h>>1;soft.getContext('2d').drawImage(c,0,0,soft.width,soft.height);
+ soft.width=w>>1;soft.height=h>>1;soft.getContext('2d').drawImage(c,0,0,soft.width,soft.height);
+ blur.width=w;blur.height=h;const q=blur.getContext('2d',{willReadFrequently:true});q.imageSmoothingQuality='high';q.drawImage(soft,0,0,w,h);
+ const d=x.getImageData(0,0,w,h),p=d.data,u=q.getImageData(0,0,w,h).data,r=rand(99);
+ /* low dynamic range: lifted shadows, highlights that clip early */
+ const lut=[0,1,2].map(ch=>Uint8ClampedArray.from({length:256},(_,v)=>{const a=Math.max(0,Math.min(1,(v/255*L.wb[ch]-.5)*L.con+L.lift)),m=L.con>1.1?a*a*(3-2*a):a*.45+a*a*(3-2*a)*.55,t=Math.pow(m,1+L.toe*(1-a));return L.lo[ch]+t*(L.hi[ch]-L.lo[ch])}));
+ const grainRow=new Float32Array((w+1)>>1);
+ for(let i=0;i<p.length;i+=4){
+  const df=Math.abs(p[i]-u[i])+Math.abs(p[i+1]-u[i+1])+Math.abs(p[i+2]-u[i+2]);
+  /* small differences (blemishes) are smoothed, real edges stay crisp */
+  const k=df<10?0:Math.min(1,(df-12)/28);
+  const gain=1+L.flash*.75*Math.max(0,1-Math.hypot((i>>2)%w-w/2,((i>>2)/w|0)-h*.36)/(h*.52));
+  const R=(p[i]+(p[i]-u[i])*k)*gain,G=(p[i+1]+(p[i+1]-u[i+1])*k)*gain,B=(p[i+2]+(p[i+2]-u[i+2])*k)*gain,l=R*.3+G*.59+B*.11;
+  const X=(i>>2)%w,Y=(i>>2)/w|0;
+  if(full&&!(X&1))grainRow[X>>1]=Y&1?grainRow[X>>1]:(r()+r()-1)*8;
+  const e=full?(grainRow[X>>1]+(r()-.5)*5)*(1.15-Math.abs(l-115)/300):0,ce=full&&L.sat?(r()-.5)*3:0;
+  p[i]=lut[0][Math.max(0,Math.min(255,l+(R-l)*L.sat+e+ce))|0];
+  p[i+1]=lut[1][Math.max(0,Math.min(255,l+(G-l)*L.sat+e))|0];
+  p[i+2]=lut[2][Math.max(0,Math.min(255,l+(B-l)*L.sat+e-ce))|0];
+ }
+ x.putImageData(d,0,0);
+ g=x.createRadialGradient(w/2,h*.4,w*.34,w/2,h*.45,h*.68);g.addColorStop(0,'#0000');g.addColorStop(1,'rgba(10,9,9,.3)');x.fillStyle=g;x.fillRect(0,0,w,h);
+}
+function developed(shot){const c=mk(AW,AH),x=c.getContext('2d',{willReadFrequently:true});compose(x,AW,AH,shot.photo,shot.mask);film(c,true);return c}
+
+/* ---------- camera and cut-out ---------- */
+const video=document.createElement('video');video.playsInline=true;video.muted=true;
+function coverDraw(src,sw,sh,mirror){const c=mk(W,H),x=c.getContext('2d'),s=Math.max(W/sw,H/sh)*1.35;if(mirror){x.translate(W,0);x.scale(-1,1)}x.drawImage(src,(W-sw*s)/2,(H-sh*s)/2,sw*s,sh*s);return c}
+async function loadSeg(){
+ if(seg)return;
+ try{seg=new SelfieSegmentation({locateFile:f=>({'selfie_segmentation.tflite':'model-tflite.wasm','selfie_segmentation.binarypb':'model-graph.wasm'})[f]||f});seg.setOptions({modelSelection:0});
+  seg.onResults(r=>{lastMask=r.segmentationMask;segOK=true});
+  await seg.initialize();await seg.send({image:mk(W,H)});
+ }catch(e){seg=null;segOK=false;$('status').textContent='Backdrops could not load, so your real background will show.'}
+}
+async function cut(c){
+ if(!seg||!segOK)return null;
+ await seg.send({image:c});const m=mk(360,480);const g=m.getContext('2d',{willReadFrequently:true});g.drawImage(lastMask,0,0,360,480);
+ const d=g.getImageData(0,0,360,480),p=d.data;
+ for(let i=3;i<p.length;i+=4){const t=Math.max(0,Math.min(1,(p[i]/255-.4)/.35));p[i]=255*t*t*(3-2*t)}
+ g.putImageData(d,0,0);return m;
+}
+let loopOn=false;
+async function loop(){
+ if(!stream){loopOn=false;return}
+ loopOn=true;
+ if(video.videoWidth&&!busy){
+  const f=coverDraw(video,video.videoWidth,video.videoHeight,true);
+  let m=null;try{m=await cut(f)}catch(e){segOK=false}
+  const c=$('live'),x=c.getContext('2d',{willReadFrequently:true});compose(x,480,640,f,m);film(c,false);
+ }
+ requestAnimationFrame(loop);
+}
+async function startCamera(){
+ $('status').textContent='Turning on your camera…';$('camBtn').hidden=true;
+ try{sessionStorage.asking=Date.now()}catch(e){}
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1920},height:{ideal:1440}}});
+  try{sessionStorage.removeItem('asking')}catch(e){}
+  video.srcObject=stream;await video.play();
+  $('status').textContent='Loading backdrops…';await loadSeg();
+  if(seg)$('status').textContent='Ready when you are.';
+  $('shoot').disabled=false;if(!loopOn)loop();
+ }catch(e){
+  setTimeout(()=>{try{sessionStorage.removeItem('asking')}catch(e){}},3000);
+  $('status').textContent='The camera is not available here. Open this page in Safari or Chrome, and allow the camera.';
+  $('camBtn').hidden=false;
+ }
+}
+function stopCamera(){stream&&stream.getTracks().forEach(t=>t.stop());stream=null}
+
+/* ---------- shooting ---------- */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function thumbs(){$('thumbs').replaceChildren(...Array.from({length:total},(_,i)=>{const s=document.createElement('span');if(shots[i]){const c=mk(90,120);c.getContext('2d').drawImage(developed(shots[i]),0,0,90,120);s.append(c)}else s.textContent=i+1;return s}))}
+function lock(v){document.querySelectorAll('#inside button').forEach(b=>b.disabled=v)}
+$('shoot').onclick=async()=>{
+ lock(true);document.querySelector('.screen').scrollIntoView({block:'center'});$('inside').classList.add('shooting');shots=[];thumbs();
+ for(let i=0;i<total;i++){
+  $('status').textContent=`Picture ${i+1} of ${total}. Strike a pose.`;
+  for(let n=3;n;n--){$('count').textContent=n;await wait(900)}
+  $('count').textContent='';
+  busy=true;$('flash').classList.add('on');await wait(380);
+  const photo=coverDraw(video,video.videoWidth,video.videoHeight,true);
+  await wait(140);$('flash').classList.remove('on');
+  let m=null;try{m=await cut(photo)}catch(e){}
+  shots.push({photo,mask:m});thumbs();busy=false;await wait(900);
+ }
+ lock(false);$('inside').classList.remove('shooting');showResult();
+};
+
+/* ---------- the card ---------- */
+const PW=2000,PH=1600,AW=884,AH=1180,SC=1.5,WINE='#6e1721',CREAM='#efe9dd';
+function print(pics,raised){
+ const c=mk(PW,PH),x=c.getContext('2d');x.fillStyle='#f6f5f3';x.fillRect(0,0,PW,PH);
+ const r=rand(21);for(let i=0;i<30000;i++){x.fillStyle=r()<.5?'#00000006':'#ffffff90';x.fillRect(r()*PW,r()*PH,3,3)}
+ pics.forEach((p,i)=>{const X=104+i*908,Y=120;
+  if(raised){x.save();x.shadowColor='rgba(30,24,20,.42)';x.shadowBlur=38;x.shadowOffsetY=14;x.fillStyle='#000';x.fillRect(X,Y,AW,AH);x.restore()}
+  x.drawImage(p,X,Y);
+  x.save();x.beginPath();x.rect(X,Y,AW,AH);x.clip();x.shadowColor='#0007';x.shadowBlur=20;x.shadowOffsetY=6;x.lineWidth=40;x.strokeStyle='#000';x.strokeRect(X-20,Y-20,AW+40,AH+40);x.restore()});
+ return c;
+}
+function prints(raised){return print(shots.map(developed),raised)}
+function scallop(x,X,Y,w,h,r){
+ x.beginPath();x.rect(X,Y,w,h);
+ const nx=Math.round(w/(r*1.8)),ny=Math.round(h/(r*1.8));
+ const dot=(a,b)=>{x.moveTo(a+r,b);x.arc(a,b,r,0,7)};
+ for(let i=0;i<=nx;i++){dot(X+w*i/nx,Y);dot(X+w*i/nx,Y+h)}
+ for(let j=1;j<ny;j++){dot(X,Y+h*j/ny);dot(X+w,Y+h*j/ny)}
+}
+/* twisted paper twine tied in a bow */
+function bow(x,cx,cy,k){
+ x.save();x.translate(cx,cy);x.scale(k,k);x.lineCap='round';x.lineJoin='round';
+ const strands=[[[0,0],[-60,-70,-230,-95,-220,-25],[-212,35,-80,22,0,0]],[[0,0],[60,-62,235,-85,225,-12],[212,50,75,26,0,0]],[[0,0],[-55,30,-135,95,-150,270]],[[0,0],[50,38,110,110,165,250]]];
+ const trace=()=>{x.beginPath();for(const [m,...cs] of strands){x.moveTo(...m);cs.forEach(c=>x.bezierCurveTo(...c))}};
+ x.shadowColor='#0006';x.shadowBlur=10;x.shadowOffsetY=7;trace();x.lineWidth=13;x.strokeStyle=WINE;x.stroke();x.shadowColor='#0000';
+ x.setLineDash([3,11]);trace();x.lineWidth=9;x.strokeStyle='#a9444c80';x.stroke();x.setLineDash([]);
+ x.fillStyle='#5c111a';x.beginPath();x.ellipse(0,2,17,21,.5,0,7);x.fill();x.strokeStyle='#a9444c';x.lineWidth=3;x.beginPath();x.moveTo(-10,-10);x.lineTo(9,13);x.stroke();
+ x.restore();
+}
+function tab(x,cx,cy,r,up){x.save();x.shadowColor='#0004';x.shadowBlur=8;x.shadowOffsetY=up?3:-3;x.fillStyle=CREAM;x.beginPath();x.arc(cx,cy,r,0,Math.PI,!up);x.fill();x.restore()}
+function grain(x,w,h,n,seed){const r=rand(seed);for(let i=0;i<n;i++){x.fillStyle=r()<.5?'#ffffff0c':'#0000000f';x.fillRect(r()*w,r()*h,2,2)}}
+function card(){
+ const P=prints(),cw=2200,ch=1300,c=mk(cw*SC,ch*SC),x=c.getContext('2d');x.scale(SC,SC);x.imageSmoothingQuality='high';
+ x.fillStyle='#242221';x.fillRect(0,0,cw,ch);grain(x,cw,ch,60000,3);
+ const X=110,Y=170,w=1980,h=1000,mid=X+w/2;
+ x.save();x.shadowColor='#000b';x.shadowBlur=50*SC;x.shadowOffsetY=24*SC;x.fillStyle=CREAM;scallop(x,X,Y,w,h,34);x.fill();x.restore();
+ x.save();scallop(x,X,Y,w,h,34);x.clip();grain(x,cw,ch,40000,8);
+ const g=x.createLinearGradient(mid-60,0,mid+60,0);g.addColorStop(0,'#0000');g.addColorStop(.5,'#0000001c');g.addColorStop(.52,'#ffffff70');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(mid-60,0,120,ch);x.restore();
+ /* stitched border on the left page */
+ x.strokeStyle=WINE;x.lineWidth=3;x.setLineDash([12,10]);x.strokeRect(X+34,Y+34,w/2-100,h-68);x.setLineDash([]);
+ const lx=X+w/4;x.textAlign='center';x.textBaseline='middle';x.fillStyle=WINE;
+ x.font='92px "Pinyon Script",cursive';x.fillText('Here\u2019s to you',lx,ch/2+90,w/2-180);
+
+ const pw=900,ph=pw*PH/PW,px=mid+48,py=(ch-ph)/2+10;
+ x.save();x.translate(px+pw/2,py+ph/2);x.rotate(.014);x.shadowColor='#0006';x.shadowBlur=22*SC;x.shadowOffsetY=9*SC;x.drawImage(P,-pw/2,-ph/2,pw,ph);x.shadowColor='#0000';
+ tab(x,0,-ph/2-8,62,true);tab(x,0,ph/2+8,62,false);x.restore();
+ for(const dy of [-28,34]){x.fillStyle='#242221';x.beginPath();x.arc(lx,Y+150+dy,12,0,7);x.fill()}
+ bow(x,lx,Y+150,.82);
+ return c;
+}
+async function render(){
+ try{await document.fonts.load('40px "Pinyon Script"')}catch(e){}
+ $('out').src=card().toDataURL('image/jpeg',.95);
+}
+function showResult(){stopCamera();$('inside').hidden=true;$('result').hidden=false;$('saved').textContent='';$('out').removeAttribute('src');$('out').classList.remove('develop');render().then(()=>{void $('out').offsetWidth;$('out').classList.add('develop')});scrollTo(0,0)}
+
+/* ---------- download ---------- */
+const dlReady=window.claude?.use?window.claude.use('downloads'):null;
+async function save(canvas,filename){
+ const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+ try{
+  if(dlReady){const d=await dlReady;if(!d){$('saved').textContent='Downloading is not available in this view.';return}await d.save({filename,data:blob})}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click()}
+  $('saved').textContent='Saved '+filename;
+ }catch(e){$('saved').textContent='Not saved. Try again.'}
+}
+$('dl').onclick=()=>save(card(),'heres-to-you-card.png');
+$('dlp').onclick=()=>save(prints(true),'heres-to-you-photo.png');
+
+/* ---------- navigation and choices ---------- */
+function swatchFill(k,v){
+ if(k==='leopard'||k==='zebra')return `#888 url(${k}.jpg) center/150% no-repeat`;
+ if(!v.draw)return 'linear-gradient(135deg,#eee 47%,#777 48% 52%,#eee 53%)';
+ const big=mk(270,270),c=mk(96,96);v.draw(big.getContext('2d'),270,270);c.getContext('2d').drawImage(big,0,0,96,96);
+ return `url(${c.toDataURL()}) center/cover no-repeat`;
+}
+function choices(){
+ document.querySelectorAll('.bgs').forEach(row=>row.replaceChildren(...Object.entries(BG).map(([k,v])=>{const b=document.createElement('button');b.className='swatch';b.title=v.name;b.setAttribute('aria-label',v.name);b.setAttribute('aria-pressed',k===bg);b.style.background=swatchFill(k,v);b.onclick=()=>{bg=k;refresh()};return b})));
+ document.querySelectorAll('.looks').forEach(row=>row.replaceChildren(...Object.entries(LOOKS).map(([k,v])=>{const b=document.createElement('button');b.className='pill';b.textContent=v.name;b.setAttribute('aria-pressed',k===look);b.onclick=()=>{look=k;refresh()};return b})));
+}
+function refresh(){choices();if(!$('result').hidden)render();else thumbs()}
+function inside(){$('outside').hidden=true;$('result').hidden=true;$('inside').hidden=false;shots=[];thumbs();$('shoot').disabled=true;startCamera();scrollTo(0,0)}
+let entering=false;
+async function enter(){if(entering)return;entering=true;$('scene').classList.add('open');await wait(matchMedia('(prefers-reduced-motion:reduce)').matches?0:1700);inside();entering=false}
+$('door').onclick=enter;
+$('camBtn').onclick=startCamera;
+$('again').onclick=inside;
+choices();
+/* allowing the camera reloads the page: only then come straight back inside */
+try{const t=+sessionStorage.asking;sessionStorage.removeItem('asking');if(t&&Date.now()-t<60000)inside()}catch(e){}
+</script>
+<style>
+:root{--wine:#6e1721;--paper:#efe9dd}
+body{background-color:#e6dfd1;background-image:radial-gradient(#6e172114 1.5px,#0000 2px),radial-gradient(#6e17210d 1.5px,#0000 2px);background-size:26px 26px;background-position:0 0,13px 13px;padding-top:40px;padding-bottom:44px}
+body{position:relative}
+body::before,body::after{content:"";position:absolute;left:0;right:0;height:22px;z-index:5;pointer-events:none;background:radial-gradient(circle at 14px 0,var(--wine) 15px,#0000 16px) 0 0/28px 22px repeat-x}
+body::before{top:0}
+body::after{bottom:0;transform:scaleY(-1)}
+.pill{background:var(--paper);color:var(--wine);border:1px solid var(--wine);border-radius:3px;box-shadow:inset 0 0 0 3px var(--paper),inset 0 0 0 4px #6e172199,0 3px 0 #6e172155;font:italic 600 19px/1.2 "Cormorant Garamond",serif;padding:10px 20px}
+#inside .pill{color:var(--wine)}
+.pill.main,#inside .pill.main{background:var(--wine);color:var(--paper);box-shadow:inset 0 0 0 3px var(--wine),inset 0 0 0 4px #efe9ddaa,0 3px 0 #3d0c12}
+.pill:active{transform:translateY(2px)}
+.pill[aria-pressed=true]{background:var(--wine);color:var(--paper);box-shadow:inset 0 0 0 3px var(--wine),inset 0 0 0 4px #efe9ddaa}
+.swatch{border:2px solid var(--paper);box-shadow:0 0 0 1px var(--wine)}
+.swatch[aria-pressed=true]{box-shadow:0 0 0 3px var(--wine),0 0 0 5px var(--paper)}
+.ticket{position:relative;width:min(540px,100% - 24px);margin:14px 0;background:var(--paper);color:var(--wine);padding:18px 16px;display:flex;flex-direction:column;align-items:center;gap:14px;filter:drop-shadow(0 10px 10px #0003)}
+.ticket::before,.ticket::after{content:"";position:absolute;left:0;right:0;height:12px;background:radial-gradient(circle at 10px 12px,var(--paper) 10px,#0000 11px) 0 0/20px 12px}
+.ticket::before{bottom:100%}
+.ticket::after{top:100%;transform:scaleY(-1)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.actions .main{grid-column:1/-1}
+.ticket .group{width:100%;border-top:2px dashed #6e172166;padding-top:12px}
+.ticket .group>span{font:26px/1 "Yellowtail",cursive}
+#saved:empty{display:none}
+#inside{border:2px solid var(--wine);outline:6px solid var(--paper);outline-offset:0;margin-top:6px}
+.group>span{font:24px/1 "Yellowtail",cursive}
+.tie{display:block;margin:0 auto -6px;width:150px;height:86px}
+</style>
+<script>
+/* a twine bow over the booth and over the finished card */
+document.fonts.load('40px "Yellowtail"').catch(()=>{});
+for(const id of ['outside']){const c=mk(480,276);c.className='tie';c.setAttribute('aria-hidden','true');bow(c.getContext('2d'),240,76,.72);$(id).prepend(c)}
+</script>
+<style>
+#inside .pill[aria-pressed=true]{color:var(--paper)}
+#inside .pill[aria-pressed]:disabled{opacity:1}
+.rec{position:absolute;left:65.6%;top:13.5%;width:3.6%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);opacity:0;background:radial-gradient(circle,#ffd0c4,#ff2a18 45%,#b00 75%);box-shadow:0 0 10px 4px #ff2a18cc,0 0 26px 10px #ff2a1866}
+.shooting .rec{opacity:1;animation:rec .7s steps(1) infinite}
+@keyframes rec{50%{opacity:.12}}
+</style>
+<style>
+html,body{max-width:100%;overflow-x:hidden}
+.swatch{flex:none;width:46px;height:46px;min-width:46px;padding:0;border-radius:50%;background-clip:border-box;-webkit-appearance:none;appearance:none}
+.cab{container-type:inline-size}
+#count{font-size:24cqw}
+#out{max-width:100%}
+.bgs{max-width:100%}
+/* phones */
+@media (max-width:600px){
+ body{padding-left:10px;padding-right:10px}
+ .cab{width:100%}
+ .pill{font-size:18px;padding:10px 14px}
+ .row{gap:10px}
+ .ticket{width:100%;padding:16px 12px}
+}
+/* short laptop windows */
+@media (min-width:601px) and (max-height:760px){
+ #inside{gap:8px}
+ .cab{width:min(100%,max(250px,calc((100vh - 230px) * .661)))}
+ #result{gap:8px}
+ #out{width:auto;max-height:68vh}
+}
+</style>
+</body>
+</html>
