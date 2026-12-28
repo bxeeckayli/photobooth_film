@@ -273,12 +273,17 @@ function print(pics,raised){
  return c;
 }
 function prints(raised){return print(shots.map(developed),raised)}
-function scallop(x,X,Y,w,h,r){
- x.beginPath();x.rect(X,Y,w,h);
- const nx=Math.round(w/(r*1.8)),ny=Math.round(h/(r*1.8));
- const dot=(a,b)=>{x.moveTo(a+r,b);x.arc(a,b,r,0,7)};
+/* the cream page, built from one rectangle and separate circles: iPhone and Mac Safari can skip a single big shadowed shape */
+function paper(cw,ch,X,Y,w,h,mid){
+ const c=mk(cw,ch),x=c.getContext('2d'),r=34,nx=Math.round(w/(r*1.8)),ny=Math.round(h/(r*1.8));
+ x.fillStyle=CREAM;x.fillRect(X,Y,w,h);
+ const dot=(a,b)=>{x.beginPath();x.arc(a,b,r,0,Math.PI*2);x.fill()};
  for(let i=0;i<=nx;i++){dot(X+w*i/nx,Y);dot(X+w*i/nx,Y+h)}
  for(let j=1;j<ny;j++){dot(X,Y+h*j/ny);dot(X+w,Y+h*j/ny)}
+ x.globalCompositeOperation='source-atop';
+ grain(x,cw,ch,40000,8);
+ const g=x.createLinearGradient(mid-60,0,mid+60,0);g.addColorStop(0,'#0000');g.addColorStop(.5,'#0000001c');g.addColorStop(.52,'#ffffff70');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(mid-60,0,120,ch);
+ return c;
 }
 /* twisted paper twine tied in a bow */
 function bow(x,cx,cy,k){
@@ -296,9 +301,10 @@ function card(){
  const P=prints(),cw=2200,ch=1300,c=mk(cw*SC,ch*SC),x=c.getContext('2d');x.scale(SC,SC);x.imageSmoothingQuality='high';
  x.fillStyle='#242221';x.fillRect(0,0,cw,ch);grain(x,cw,ch,60000,3);
  const X=110,Y=170,w=1980,h=1000,mid=X+w/2;
- x.save();x.shadowColor='#000b';x.shadowBlur=50*SC;x.shadowOffsetY=24*SC;x.fillStyle=CREAM;scallop(x,X,Y,w,h,34);x.fill();x.restore();
- x.save();scallop(x,X,Y,w,h,34);x.clip();grain(x,cw,ch,40000,8);
- const g=x.createLinearGradient(mid-60,0,mid+60,0);g.addColorStop(0,'#0000');g.addColorStop(.5,'#0000001c');g.addColorStop(.52,'#ffffff70');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(mid-60,0,120,ch);x.restore();
+ const sheet=paper(cw,ch,X,Y,w,h,mid);
+ x.save();x.shadowColor='#000b';x.shadowBlur=50*SC;x.shadowOffsetY=24*SC;x.drawImage(sheet,0,0,cw,ch);x.restore();
+ /* plain second pass: the card still shows if a browser drops the shadowed one */
+ x.drawImage(sheet,0,0,cw,ch);
  /* stitched border on the left page */
  x.strokeStyle=WINE;x.lineWidth=3;x.setLineDash([12,10]);x.strokeRect(X+34,Y+34,w/2-100,h-68);x.setLineDash([]);
  const lx=X+w/4;x.textAlign='center';x.textBaseline='middle';x.fillStyle=WINE;
